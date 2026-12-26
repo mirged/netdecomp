@@ -50,3 +50,7 @@ That networks like these add with waves was already known from published researc
 | `extra.py`, `blindspot.py`, `why.py` | follow-up experiments |
 | `emit_xor.py` | writes `program_xor.py` |
 | `runs/` | the trained networks |
+
+## License
+
+[MIT](LICENSE)
