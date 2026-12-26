@@ -1,0 +1,117 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Decompiling a tiny network</title>
+<meta name="claude:search" content="An interactive explainer of a neural network decompiler. Networks learned scrambled puzzles, and their weights were turned back into readable programs that run live: five coloured strands that get shuffled, and a ring of scores for wrap-around arithmetic. Shows tests on fresh networks, failures and limits. White and ultramarine, serif headings.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Spectral:wght@500&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0d0e18);--ink:light-dark(#14110f,#eeeef4);--blue:light-dark(#1d2bd8,#8e98ff);--grey:light-dark(#5d6068,#a5a8b8);--rule:light-dark(#d5d7de,#31344a);--field:light-dark(#1d2bd8,#1a2399)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+header,section{padding:clamp(28px,5vw,60px) max(5vw,16px)}
+header,.f{background:var(--field);color:#fff}
+.in{max-width:1100px;margin:auto}.two{display:grid;gap:clamp(24px,4vw,56px);grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));align-items:center}
+h1,h2{font-family:Spectral,Georgia,serif;font-weight:500;line-height:1.08;margin:0 0 .5em;text-wrap:balance}
+h1{font-size:clamp(34px,6vw,52px)}h2{font-size:clamp(26px,4vw,36px)}p{max-width:66ch;margin:0 0 1em}
+section+section{border-top:1px solid var(--rule)}
+#ring{width:100%;max-width:440px;display:block;margin:auto}
+label{display:block;font-weight:600;margin-top:10px}input[type=range]{width:100%;height:44px;accent-color:#fff;margin:0}
+button{min-height:44px;padding:8px 16px;margin:0 8px 8px 0;font:600 16px Inter,system-ui,sans-serif;color:#fff;background:none;border:1px solid #fff;border-radius:4px;cursor:pointer}
+button[aria-pressed=true]{background:#fff;color:#1d2bd8}:focus-visible{outline:3px solid currentColor;outline-offset:2px}
+#say{min-height:3.2em;margin-top:12px}
+.bar{display:grid;grid-template-columns:minmax(0,11em) minmax(0,1fr) 3.5em;gap:12px;align-items:center;margin:10px 0}
+.bar i{display:block;height:26px;background:var(--blue)}.bar b{font-size:20px}
+pre{overflow-x:auto;font:14px/1.6 ui-monospace,monospace;border-block:1px solid var(--rule);padding:16px 0;margin:0 0 1em}
+svg text{font:13px Inter,system-ui,sans-serif;fill:currentColor}.small{color:var(--grey);font-size:14px}
+</style></head><body>
+<header><div class="in two"><div>
+<h1>The network had found five hidden objects</h1>
+<p>I gave a small network 60 meaningless symbols and a table for combining them. A decompiler read its weights, with no hint of what the symbols were, and found that each one is a way to shuffle five things. Combining two symbols means doing one shuffle, then the other.</p>
+<p>That is correct. The symbols were the 60 rotations of an icosahedron, with their names scrambled.</p>
+<label for="x">First symbol: <span id="xv"></span></label><input type="range" id="x" min="0" max="59" value="12">
+<label for="y">Second symbol: <span id="yv"></span></label><input type="range" id="y" min="0" max="59" value="41">
+</div><div><svg id="weave" viewBox="0 0 400 380" style="width:100%;max-width:440px;display:block;margin:auto" role="img" aria-label="Five coloured strands shuffled twice"></svg><p id="tell" aria-live="polite" style="min-height:3.2em"></p></div></div></header>
+<section><div class="in two"><div><h2>One neuron, read as a rule</h2>
+<p>This neuron sorts the first symbol into five bins and the second into five bins. The bin values are near mirror images, so matching bins cancel out. If they don't match, the neuron can fire, and it then votes against exactly 12 of the 60 answers.</p>
+<p>In words: unless the bins match, the answer is not one of these 12. Rules like this fit together, and the way they fit gives every symbol a code word: where each of five objects goes.</p></div>
+<pre>first symbol's bins    -1.67  -0.98  -0.05   0.81   1.89
+second symbol's bins   -1.89  -0.79   0.06   0.99   1.63
+vote on 12 answers     -0.59
+vote on the other 48   +0.15</pre></div></section>
+<section><div class="in two"><div><h2>It worked on some networks and failed on others</h2>
+<p>The bars show how much of the full table each recovered program gets right, without the network. I tuned the decompiler on the first three. Then I froze it and trained three more.</p>
+<p>It also refused to produce a program for a network that had only memorized its examples, as it should.</p></div><div id="nets"></div></div></section>
+<section><div class="in two"><div><h2>The program is right, but it is not the whole network</h2>
+<p>These networks run three methods at once. The five objects are one. The others use the icosahedron's six axes, and rotation in 3-D space. The bars show how accurate the six networks stay, on average, when I remove one method.</p>
+<p>So the recovered program reproduces what the network computes and one of the ways it does so. The 3-D method matters most, and the decompiler does not read that one yet.</p></div><div id="ways"></div></div></section>
+<section><div class="in two"><div><h2>The same tool on other puzzles</h2>
+<p><strong>XOR on 64 symbols: solved.</strong> It found 17 yes-or-no questions, nearly all splitting the symbols exactly in half. Those rules alone get everything right. Deleting the neurons behind them cuts the network to 64%; deleting as many at random does no harm.</p></div>
+<div><p><strong>Adding that wraps at 60: partly read.</strong> It saw the network split the problem into an even-or-odd question, a perfect triangle of three groups of 20, and larger rings. The rule reader cannot turn rings into code.</p>
+<p><strong>Three puzzles the networks did not fully learn</strong> gave no usable program.</p></div></div></section>
+<section class="f"><div class="in two"><div>
+<h2>An easier case: adding with waves</h2>
+<p>For this one the decompiler knew to look for waves. A network learned to add numbers that wrap around at 59, by mixing waves. Its recovered program is running here. Each spoke is its score for one answer; the longest wins.</p>
+<button id="add" aria-pressed="true">Adding</button><button id="mul" aria-pressed="false">Multiplying</button>
+<label for="a">First number: <span id="av"></span></label><input type="range" id="a" min="0" max="58" value="17">
+<label for="b">Second number: <span id="bv"></span></label><input type="range" id="b" min="0" max="58" value="50">
+<label for="d">Neurons deleted: <span id="dv"></span></label><input type="range" id="d" min="0" max="95" step="5" value="0">
+</div><div><svg id="ring" viewBox="-200 -200 400 400" role="img" aria-label="Ring of scores, one spoke per possible answer"></svg><p id="say" aria-live="polite"></p></div></div></section>
+<section><div class="in two"><div><h2>First it memorized. Then it understood.</h2>
+<p>The network saw 40% of all sums. By step 200 it knew those perfectly and got every unseen sum wrong. Hundreds of steps later, with nothing changed in the training, it began to solve sums it had never seen.</p>
+<p>Two controls had not made the jump when I stopped them at about 2,000 steps: a network trained without weight decay, which is the constant pressure toward small weights, and one trained on a table of random answers.</p><p class="small">The chart is from a sister run of the network decompiled below, with the same starting point and gentler weight decay.</p></div>
+<svg id="learn" role="img" aria-label="Accuracy over training: seen sums reach 100% by step 200, unseen sums between steps 500 and 1200" height="280" width="100%"></svg></div></section>
+<section><div class="in"><h2>The algorithm it found</h2>
+<div class="two"><p>Nobody told it about waves. Each of its 256 neurons turns both inputs into the same wave, adds them, and cuts off everything below zero. That cut creates a new wave that depends on a+b. The output wave has twice the phase of the input wave, and that makes the scores line up on the right answer. In the weights the phases match this rule to within about 0.02 radians on average; chance would be 1.57.</p>
+<p>For multiplication it first re-sorted the numbers by their logarithm, so that multiplying became adding. The decompiler found that hidden order by trying it against the plain order and seeing which gave the cleaner waves.</p></div>
+<pre>for wave, bias, size_in, phase_in, size_out, phase_out in NEURONS:
+    w = 2 * pi * wave / 59
+    h = max(0, bias + size_in * (cos(w*a + phase_in) + cos(w*b + phase_in)))
+    for c in range(59):
+        score[c] += size_out * h * cos(w*c + phase_out)
+answer = the c with the highest score</pre>
+<p class="small">The adding program gets all 3,481 sums right without the network. Its numbers are read from the weights, never fitted to the network's answers.</p></div></section>
+<section><div class="in two"><div><h2>Being right proves little. Being wrong the same way proves more.</h2>
+<p>Any correct program gives the same answers as the network. So I deleted a random 80% of the neurons from both and compared their mistakes. The bars show how often the program gave the exact same wrong answer.</p>
+<p>My first attempt was one neat formula. It got every sum right and predicted almost none of the mistakes when I damaged the network, so I threw it out.</p></div><div id="bars"></div></div></section>
+<section><div class="in two"><div><h2>The program exposed a blind spot</h2>
+<p>The multiplying program fails on 28 of 3,364 products. In every one, the two numbers add up to 59, like 7 × 52, and the answer has its sign flipped. For those pairs the odd-numbered waves cancel out, and the even ones cannot tell a number from its negative.</p></div>
+<div><p><strong>Does the real network share the weakness? Partly.</strong> It answers those pairs correctly, and on the whole about as confidently as the rest. On pairs it never trained on, its lead over the second-best answer is about a third smaller. With half its neurons deleted, it fails on them more often (22% against 13%).</p>
+<p class="small">Only 14 such pairs per network were unseen, so treat that part as a hint.</p></div></div></section>
+<section><div class="in two"><div><h2>What the wave program misses</h2>
+<p>The one-wave program is a simplification. It explains about 79% of the adding network's scores, and about half of the damaged network's mistakes. Allowing more waves per neuron closes the gap but makes the code less readable.</p></div>
+<div><p>Published research had already found waves in networks that add, and hidden groupings in networks that learn shuffles. What I tried here is getting a full, checkable program out automatically. All these puzzles have tidy hidden structure. Nothing here shows it would work on large networks.</p></div></div></section>
+<script>{
+const D=/*DATA*/null,$=i=>document.getElementById(i);
+const S=D.shuf,inkc=['#ffffff','#ffd23f','#ff8fa3','#7fe3ff','#b8f28a'];
+function mix(a,b){const at={};S.first[a].forEach((n,r)=>at[n]=S.out[r]);const w=S.second[b].map(x=>at[x]);return{w,c:S.second.findIndex(z=>z.every((v,q)=>v==w[q]))}}
+globalThis.mix=mix;
+function weave(){const a=+$('x').value,b=+$('y').value,{w,c}=mix(a,b),X=p=>40+80*p,q=(p,r,y)=>`C${X(p)} ${y+55} ${X(r)} ${y+75} ${X(r)} ${y+130}`;
+ $('xv').textContent=a;$('yv').textContent=b;
+ $('weave').innerHTML=[0,1,2,3,4].map(o=>`<path d="M${X(o)} 40${q(o,S.second[b][o],40)}${q(S.second[b][o],w[o],170)}V340" fill="none" stroke="var(--field)" stroke-width="20"/><path d="M${X(o)} 40${q(o,S.second[b][o],40)}${q(S.second[b][o],w[o],170)}V340" fill="none" stroke="${inkc[o]}" stroke-width="10"/><circle cx="${X(o)}" cy="36" r="15" fill="${inkc[o]}"/><circle cx="${X(w[o])}" cy="344" r="15" fill="${inkc[o]}"/>`).join('');
+ $('tell').textContent=`Shuffle by symbol ${b}, then by symbol ${a}. The result is symbol ${c}. The full table says ${S.table[a][b]}.`}
+for(const i of['x','y'])$(i).addEventListener('input',weave);weave();
+const bars=(id,L)=>$(id).innerHTML=L.map(([l,v,t])=>`<div class="bar"><span>${l}</span><i style="width:${v}%"></i><b>${t??v+'%'}</b></div>`).join('');
+bars('nets',[['Tuned on, 1',100],['Tuned on, 2',100],['Tuned on, 3',57],['Fresh, 1',0,'none'],['Fresh, 2',97],['Fresh, 3',0,'none']]);
+bars('ways',[['Nothing removed',99.9],['Without six axes',96],['Without five objects',82],['Without 3-D rotation',62]]);
+const LOG={},EXP=[];for(let i=0,x=1;i<58;i++){LOG[x]=i;EXP[i]=x;x=x*2%59}
+// A fixed shuffle, so moving the slider deletes neurons one after another.
+const order=[...Array(256).keys()];let s=7;for(let i=255;i>0;i--){s=s*48271%2147483647;const j=s%(i+1);[order[i],order[j]]=[order[j],order[i]]}
+function run(op,a,b,del){const n=op=='add'?59:58,sc=Array(n).fill(0),gone=new Set(order.slice(0,Math.round(256*del/100)));
+ if(op=='mul'){a=LOG[a];b=LOG[b]}
+ D[op].forEach(([k,m,A,f,B,g],j)=>{if(gone.has(j))return;const w=2*Math.PI*k/n,h=Math.max(0,m+A*(Math.cos(w*a+f)+Math.cos(w*b+f)));if(h)for(let c=0;c<n;c++)sc[c]+=B*h*Math.cos(w*c+g)});
+ const i=sc.indexOf(Math.max(...sc));return{sc,i,ans:op=='add'?i:EXP[i]}}
+globalThis.run=run;let op='add';
+function draw(){const a=+$('a').value,b=+$('b').value,d=+$('d').value,{sc,i,ans}=run(op,a,b,d),n=sc.length,lo=Math.min(...sc),hi=Math.max(...sc);
+ $('av').textContent=a;$('bv').textContent=b;$('dv').textContent=d+'%';
+ const want=op=='add'?(a+b)%59:a*b%59;
+ $('ring').innerHTML=sc.map((v,c)=>{const t=2*Math.PI*c/n-Math.PI/2,r=72+100*(v-lo)/(hi-lo||1),x=Math.cos(t),y=Math.sin(t),lab=op=='add'?c:EXP[c];
+  return`<line x1="${70*x}" y1="${70*y}" x2="${r*x}" y2="${r*y}" stroke="#fff" stroke-opacity="${c==i?1:.45}" stroke-width="${c==i?7:4}"/>`+(c==i?`<text x="${187*x}" y="${187*y+5}" text-anchor="middle" style="font-weight:600;font-size:17px">${lab}</text>`:'')}).join('')
+  +`<text y="14" text-anchor="middle" style="font:500 40px Spectral,Georgia,serif">${ans}</text>`;
+ $('say').textContent=`${a} ${op=='add'?'+':'×'} ${b}, wrapped at 59, is ${want}. The program says ${ans}${ans==want?'.':', which is wrong.'}`+(op=='mul'?' The ring is in the order the network uses, not counting order.':'')}
+function mode(o){op=o;$('add').setAttribute('aria-pressed',o=='add');$('mul').setAttribute('aria-pressed',o=='mul');for(const x of['a','b'])$(x).min=o=='add'?0:1;draw()}
+for(const x of['a','b','d'])$(x).addEventListener('input',draw);$('add').onclick=()=>mode('add');$('mul').onclick=()=>mode('mul');draw();
+$('bars').innerHTML=[['Random guess',2],['1 wave per neuron',52],['2 waves',60],['3 waves',65],['5 waves',71],['8 waves',77]].map(([l,v])=>`<div class="bar"><span>${l}</span><i style="width:${v}%"></i><b>${v}%</b></div>`).join('');
+function learn(){const e=$('learn'),W=e.clientWidth||340,H=280,X=t=>44+(W-60)*t/1600,Y=v=>236-200*v,p=k=>D.hist.map(r=>X(r[0])+','+Y(r[k])).join(' ');
+ e.innerHTML=[0,.5,1].map(v=>`<line x1="44" x2="${W-16}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--rule)"/><text x="0" y="${Y(v)+4}">${v*100}%</text>`).join('')+[0,500,1000,1500].map(t=>`<text x="${X(t)}" y="258" text-anchor="middle">${t}</text>`).join('')
+ +`<text x="${W-16}" y="276" text-anchor="end">training steps</text><polyline points="${p(1)}" fill="none" stroke="var(--grey)" stroke-width="2"/><polyline points="${p(2)}" fill="none" stroke="var(--blue)" stroke-width="4"/><text x="${X(230)}" y="24">Sums it was shown</text><text x="${X(790)}" y="${Y(.42)}" style="font-weight:600;fill:var(--blue)">Unseen sums</text>`}
+learn();const ro=new ResizeObserver(learn);ro.observe($('learn'));
+}</script></body></html>

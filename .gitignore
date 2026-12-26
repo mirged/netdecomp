@@ -1,0 +1,8 @@
+__pycache__/
+# an unfinished experiment
+decomp.py
+decompiled/
+runs/d_*.txt
+# one-off page edits
+edit.py
+page_v1.html

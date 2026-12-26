@@ -1,0 +1,6 @@
+
+=== runs/g_a5_s4.npz: 3 consistent neurons; 2 distinct sorts of the first input, 2 of the second; bin sizes [[12, 12, 12, 12, 12], [10, 11, 19, 10, 10]]
+  2 clean rules: exactly right 0.0000, answer always among the survivors 0.8753, survivors on average 27.3; rules hold on [0.987, 0.888]
+  which (first sort, second sort) pairs have a rule: [(0, 0), (1, 1)]
+  linked 1 and 1 of 5 sorts
+  naming incomplete: 1 and 1 of 5 sorts linked
